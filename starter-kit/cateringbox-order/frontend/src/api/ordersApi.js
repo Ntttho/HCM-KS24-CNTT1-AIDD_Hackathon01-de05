@@ -39,3 +39,17 @@ export async function confirmOrder(orderId) {
     })
   );
 }
+
+export async function increaseOrderQuantity(orderId, newQuantity) {
+  return parseResponse(
+    await fetch(`/api/orders/${orderId}/increase-quantity`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ newQuantity }),
+    })
+  );
+}
+
+export async function fetchOrderHistory(orderId) {
+  return parseResponse(await fetch(`/api/orders/${orderId}/history`));
+}

@@ -78,18 +78,18 @@
 
 ### Danh sách Task Chặng 2
 
-- [ ] **Task 2.1 – Tạo Entity & Repository bảng lịch sử `order_quantity_histories`**
+- [x] **Task 2.1 – Tạo Entity & Repository bảng lịch sử `order_quantity_histories`**
   - Tạo mới `backend/src/main/java/com/cateringbox/model/OrderQuantityHistory.java`:
     - `@Entity`, `@Table(name = "order_quantity_histories")`.
     - Các cột: `id`, `orderId` (liên kết khóa ngoại tới `meal_orders(id)`), `oldQuantity`, `newQuantity`, `addedQuantity`, `fee`, `modifiedDate`.
     - Viết Java 17 thuần (getter/setter tường minh, không dùng Lombok). Khi khởi động Backend, Hibernate `ddl-auto=update` tự đồng bộ bảng mới vào MySQL.
   - Tạo mới `backend/src/main/java/com/cateringbox/repository/OrderQuantityHistoryRepository.java` với truy vấn `findByOrderIdOrderByIdAsc(Long orderId)`.
 
-- [ ] **Task 2.2 – Tạo DTO cho Tăng số suất**
+- [x] **Task 2.2 – Tạo DTO cho Tăng số suất**
   - Tạo mới `backend/src/main/java/com/cateringbox/dto/IncreaseQuantityRequest.java` (`Integer newQuantity`).
   - Tạo mới `backend/src/main/java/com/cateringbox/dto/IncreaseQuantityResponse.java` (`MealOrder order`, `int fee`, `List<OrderQuantityHistory> history`).
 
-- [ ] **Task 2.3 – Triển khai Service & Controller Tăng số suất và Xem lịch sử**
+- [x] **Task 2.3 – Triển khai Service & Controller Tăng số suất và Xem lịch sử**
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`:
     - Thêm hằng số: `MAX_ADDED_QUANTITY_PER_MODIFICATION = 30`, `MAX_MODIFY_COUNT = 2`, `TIER1_LIMIT = 10`.
     - Thêm `increaseOrderQuantity(Long orderId, IncreaseQuantityRequest request)` (`@Transactional`):
@@ -110,18 +110,18 @@
     - Thêm `@PostMapping("/{id}/increase-quantity")`.
     - Thêm `@GetMapping("/{id}/history")` trả `{ "orderId": id, "history": [...] }`.
 
-- [ ] **Task 2.4 – Cập nhật Giao diện React cho Chặng 2**
+- [x] **Task 2.4 – Cập nhật Giao diện React cho Chặng 2**
   - `frontend/src/api/ordersApi.js`: thêm `increaseOrderQuantity(orderId, newQuantity)` và `fetchOrderHistory(orderId)`.
   - `frontend/src/App.jsx` & `frontend/src/styles.css`:
     - Hiển thị số lần đã tăng (`modifyCount/2`) ở cột số suất.
     - Thêm nút **`Tăng suất`** (trên đơn `PENDING` / `CONFIRMED`) mở form/panel nhập `newQuantity`, hiển thị phí tăng suất `fee` khi thành công và cập nhật ngay danh sách + lịch sử.
     - Thêm nút **`Lịch sử`** trên từng dòng đơn để mở panel/khối hiển thị danh sách lịch sử tăng suất lấy trực tiếp từ `GET /api/orders/{id}/history` (đảm bảo khi tải lại trang `F5`, bấm xem lại vẫn còn đầy đủ dữ liệu từ MySQL).
 
-- [ ] **Task 2.5 – Build & Kiểm thử Chặng 2**
+- [x] **Task 2.5 – Build & Kiểm thử Chặng 2**
   - Biên dịch Backend và Frontend (`npm run build`).
   - Nạp mới `init.sql`, chạy kiểm thử đầy đủ `TC-4.2-01` đến `TC-4.2-07` và `TC-4.3-01` (kiểm chứng quy tắc chốt bếp đơn `#3` ngày `2026-12-17` trả `409`, đơn `#5` ngày `2026-12-18` trả `200`, tải lại trang `F5` kiểm tra lịch sử còn nguyên).
 
-- [ ] **Task 2.6 – Checkpoint Chặng 2 (Bắt buộc)**
+- [x] **Task 2.6 – Checkpoint Chặng 2 (Bắt buộc)**
   - Thực hiện `git diff` cho toàn bộ thay đổi tính đến hết Chặng 2 và ghi vào `sample-agent.diff`.
   - Trình bày tóm tắt kết quả Chặng 2 và **dừng lại hỏi người dùng** xem tiếp tục sang Chặng 3 hay phản hồi chỉnh sửa mã nguồn.
 

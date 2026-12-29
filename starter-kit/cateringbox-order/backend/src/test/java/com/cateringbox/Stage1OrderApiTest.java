@@ -14,6 +14,7 @@ import com.cateringbox.model.MenuItem;
 import com.cateringbox.model.OrderStatus;
 import com.cateringbox.repository.MealOrderRepository;
 import com.cateringbox.repository.MenuItemRepository;
+import com.cateringbox.repository.OrderQuantityHistoryRepository;
 import com.cateringbox.service.MealOrderService;
 import java.time.LocalDate;
 import java.util.List;
@@ -38,6 +39,9 @@ class Stage1OrderApiTest {
 
   @MockBean
   private MenuItemRepository menuItemRepository;
+
+  @MockBean
+  private OrderQuantityHistoryRepository orderQuantityHistoryRepository;
 
   private MenuItem menuItem(long id, String name, int price, int limit) {
     MenuItem item = new MenuItem();
