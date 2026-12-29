@@ -13,6 +13,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MealOrderService {
@@ -46,11 +47,17 @@ public class MealOrderService {
     }
   }
 
+  public int calculateRemainingQuota(MenuItem menuItem, LocalDate deliveryDate) {
+    int reserved = mealOrderRepository.sumReservedQuantity(
+        menuItem.getId(), deliveryDate, OrderStatus.CANCELLED);
+    return menuItem.getDailyLimit() - reserved;
+  }
+
   public List<MenuItem> listMenuItems() {
     return menuItemRepository.findAllByOrderByIdAsc();
   }
 
-  public List<MealOrder> listOrders(String statusFilter) {
+  public List<MealOrder> listOrders(String statusFilter, String dateFilter) {
     OrderStatus status = null;
     if (statusFilter != null && !statusFilter.isEmpty()) {
       try {
@@ -60,14 +67,24 @@ public class MealOrderService {
       }
     }
 
+    LocalDate deliveryDate = null;
+    if (dateFilter != null && !dateFilter.isEmpty()) {
+      deliveryDate = parseStrictDate(dateFilter, "date");
+    }
+
     List<MealOrder> orders = mealOrderRepository.findAllByOrderByIdAsc();
     if (status != null) {
       final OrderStatus targetStatus = status;
       orders = orders.stream().filter(o -> o.getStatus() == targetStatus).toList();
     }
+    if (deliveryDate != null) {
+      final LocalDate targetDate = deliveryDate;
+      orders = orders.stream().filter(o -> targetDate.equals(o.getDeliveryDate())).toList();
+    }
     return orders;
   }
 
+  @Transactional
   public MealOrder createOrder(CreateOrderRequest request) {
     if (request == null || request.getCompanyName() == null || request.getCompanyName().isBlank()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, "companyName is required");
@@ -86,6 +103,13 @@ public class MealOrderService {
       throw new ApiException(HttpStatus.BAD_REQUEST, "quantity must be a whole number >= 5");
     }
 
+    int remainingQuota = calculateRemainingQuota(menuItem, deliveryDate);
+    if (quantity > remainingQuota) {
+      throw new ApiException(
+          HttpStatus.CONFLICT,
+          "Requested quantity exceeds remaining daily limit (" + remainingQuota + " remaining)");
+    }
+
     MealOrder order = new MealOrder();
     order.setMenuItem(menuItem);
     order.setCompanyName(request.getCompanyName().trim());
@@ -94,6 +118,20 @@ public class MealOrderService {
     order.setUnitPrice(menuItem.getUnitPrice());
     order.setBaseAmount(quantity * menuItem.getUnitPrice());
     order.setStatus(OrderStatus.PENDING);
+    return mealOrderRepository.save(order);
+  }
+
+  @Transactional
+  public MealOrder confirmOrder(Long orderId) {
+    MealOrder order = mealOrderRepository.findById(orderId)
+        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+    if (order.getStatus() != OrderStatus.PENDING) {
+      throw new ApiException(HttpStatus.CONFLICT, "Only PENDING orders can be confirmed");
+    }
+    if (order.getDeliveryDate().isBefore(getToday())) {
+      throw new ApiException(HttpStatus.CONFLICT, "Cannot confirm an order whose deliveryDate has passed");
+    }
+    order.setStatus(OrderStatus.CONFIRMED);
     return mealOrderRepository.save(order);
   }
 }

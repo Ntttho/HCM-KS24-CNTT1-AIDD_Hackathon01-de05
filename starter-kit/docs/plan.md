@@ -32,23 +32,23 @@
 
 ### Danh sách Task Chặng 1
 
-- [ ] **Task 1.1 – Chuẩn hóa cấu hình parse JSON & xử lý ngoại lệ đầu vào (Backend Foundation)**
+- [x] **Task 1.1 – Chuẩn hóa cấu hình parse JSON & xử lý ngoại lệ đầu vào (Backend Foundation)**
   - `backend/src/main/resources/application.properties`: thêm `spring.jackson.deserialization.accept-float-as-int=false` để mọi trường số nguyên (`quantity`, `newQuantity`, `lateMinutes`) khi nhận số thực lẻ (VD `10.5`) đều trả về `400 Bad Request` thay vì tự cắt phần thập phân.
   - `backend/src/main/java/com/cateringbox/exception/GlobalExceptionHandler.java`: bổ sung handler cho `MethodArgumentTypeMismatchException` trả `400 Bad Request` với `{ "error": "..." }` khi tham số đường dẫn/query sai kiểu.
 
-- [ ] **Task 1.2 – Tính `remainingQuota` & Sửa lỗi tạo đơn vượt số suất còn lại (`POST /api/orders`)**
+- [x] **Task 1.2 – Tính `remainingQuota` & Sửa lỗi tạo đơn vượt số suất còn lại (`POST /api/orders`)**
   - `backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java`: thêm truy vấn tính tổng `quantity` của các đơn giữ suất (`status <> OrderStatus.CANCELLED`) theo `menuItemId` và `deliveryDate` (trả về `0` nếu chưa có đơn).
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`:
     - Tạo hàm dùng chung `calculateRemainingQuota(MenuItem menuItem, LocalDate deliveryDate)`.
     - Cập nhật `createOrder(CreateOrderRequest request)` (gắn `@Transactional`): giữ nguyên toàn bộ kiểm tra đầu vào hiện tại (`400`/`404`), bổ sung kiểm tra nếu `quantity > remaining` $\rightarrow$ ném `ApiException(HttpStatus.CONFLICT, ...)` (`409`); nếu `quantity <= remaining` (bao gồm `==`) $\rightarrow$ lưu và trả `201 Created`.
 
-- [ ] **Task 1.3 – Mở rộng lọc danh sách đơn theo ngày giao kết hợp trạng thái (`GET /api/orders`)**
+- [x] **Task 1.3 – Mở rộng lọc danh sách đơn theo ngày giao kết hợp trạng thái (`GET /api/orders`)**
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`: mở rộng `listOrders(String statusFilter, String dateFilter)`:
     - Kiểm tra `dateFilter` bằng `parseStrictDate(dateFilter, "date")` khi không rỗng (sai định dạng/lịch $\rightarrow$ `400`).
     - Lọc kết hợp đồng thời `status` và `deliveryDate` theo thứ tự `id ASC`.
   - `backend/src/main/java/com/cateringbox/controller/MealOrderController.java`: cập nhật `GET /api/orders` nhận thêm `@RequestParam(required = false) String date`.
 
-- [ ] **Task 1.4 – Bổ sung nghiệp vụ Xác nhận đơn (`POST /api/orders/{id}/confirm`)**
+- [x] **Task 1.4 – Bổ sung nghiệp vụ Xác nhận đơn (`POST /api/orders/{id}/confirm`)**
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`: thêm `confirmOrder(Long orderId)` (`@Transactional`):
     1. Tìm đơn theo `id` (không thấy $\rightarrow$ `404`).
     2. Kiểm tra `status == PENDING` (trạng thái khác $\rightarrow$ `409`).
@@ -56,17 +56,17 @@
     4. Đổi `status = OrderStatus.CONFIRMED` và lưu DB.
   - `backend/src/main/java/com/cateringbox/controller/MealOrderController.java`: thêm `@PostMapping("/{id}/confirm")` trả `200 OK` `{ "order": ... }`.
 
-- [ ] **Task 1.5 – Cập nhật Giao diện React cho Chặng 1**
+- [x] **Task 1.5 – Cập nhật Giao diện React cho Chặng 1**
   - `frontend/src/api/ordersApi.js`: cập nhật `fetchOrders({ status, date })` gửi query `date`; thêm `confirmOrder(orderId)`.
   - `frontend/src/App.jsx` & `frontend/src/styles.css`:
     - Bổ sung ô chọn ngày giao (`<input type="date">`) và nút `Xoá lọc ngày` trong `.filter-row`, đồng bộ lọc kết hợp cùng ô trạng thái.
     - Bổ sung cột `Thao tác` trong bảng đơn hàng với nút **`Xác nhận`** cho các đơn `PENDING`, hiển thị banner thông báo thành công/lỗi rõ ràng và tự tải lại danh sách.
 
-- [ ] **Task 1.6 – Build & Kiểm thử Chặng 1**
+- [x] **Task 1.6 – Build & Kiểm thử Chặng 1**
   - Biên dịch Backend (`gradlew.bat compileJava test`) và Frontend (`npm run build`).
   - Nạp mới `init.sql`, chạy kiểm thử đầy đủ các ca `TC-4.1-01` đến `TC-4.1-10` trong `spec.md` (API và thao tác trên trình duyệt).
 
-- [ ] **Task 1.7 – Checkpoint Chặng 1 (Bắt buộc)**
+- [x] **Task 1.7 – Checkpoint Chặng 1 (Bắt buộc)**
   - Thực hiện `git diff` cho toàn bộ thay đổi của Chặng 1 và ghi vào `sample-agent.diff`.
   - Trình bày tóm tắt kết quả Chặng 1 và **dừng lại hỏi người dùng** xem tiếp tục sang Chặng 2 hay phản hồi chỉnh sửa mã nguồn.
 
