@@ -53,3 +53,24 @@ export async function increaseOrderQuantity(orderId, newQuantity) {
 export async function fetchOrderHistory(orderId) {
   return parseResponse(await fetch(`/api/orders/${orderId}/history`));
 }
+
+export async function deliverOrder(orderId, lateMinutes) {
+  const payload =
+    lateMinutes === "" || lateMinutes === null || lateMinutes === undefined
+      ? {}
+      : { lateMinutes };
+  return parseResponse(
+    await fetch(`/api/orders/${orderId}/deliver`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
+export async function fetchDailyReport(date) {
+  const params = new URLSearchParams();
+  if (date) params.set("date", date);
+  const query = params.toString();
+  return parseResponse(await fetch(`/api/reports/daily${query ? `?${query}` : ""}`));
+}

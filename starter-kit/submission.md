@@ -117,11 +117,39 @@ Frontend build: vite build thành công (dist/index.html, dist/assets/index-*.js
 Ghi các ca: giao đúng giờ, phí dịch vụ chạm trần, giao trễ từ 30 phút, số phút trễ sai, giao đơn chưa xác nhận hoặc chưa tới ngày giao, tăng suất sau giờ chốt bếp (theo quyết định của bạn), báo cáo một ngày, báo cáo sai tham số.
 
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+# Chạy toàn bộ bộ kiểm thử MockMvc API (Chặng 1 + Chặng 2 + Chặng 3, TODAY=2026-12-16)
+cd starter-kit/cateringbox-order/backend
+.\gradlew.bat test --rerun-tasks
+
+# Kiểm tra build Frontend React + Vite
+cd ../frontend
+npm run build
 ```
 
 ```text
-(Kết quả)
+Testsuite: com.cateringbox.Stage3DeliverAndReportApiTest — tests="4" skipped="0" failures="0" errors="0" (BUILD SUCCESSFUL; tổng hồi quy 13/13 test pass)
+
+Chi tiết các ca mục 4.3 đã xác minh qua HTTP MockMvc (TODAY = 2026-12-16):
+1. tc43_02_deliverOnTimeSubtotal1350000CalculatesExactFeesAndBlocksSubsequentOps (PASS):
+   - Giao đúng giờ (body {} -> lateMinutes=0): POST /api/orders/1/deliver (CONFIRMED, giao 2026-12-16, subtotal=1.350.000)
+     -> HTTP 200 OK: status="DELIVERED", lateMinutes=0, serviceFee=68000, vatAmount=113000, totalAmount=1531000, deliveredDate="2026-12-16"
+   - Hậu kiểm sau khi DELIVERED: POST /api/orders/1/confirm -> 409; POST /api/orders/1/increase-quantity -> 409; POST /api/orders/1/deliver -> 409
+2. deliverCeilingRounding1224000WithLate29AndCap3200000AndLate30Waiver (PASS):
+   - Làm tròn lên & trễ 29 phút: subtotal=1.224.000, lateMinutes=29 -> serviceFee=62000 (không phải 61000), vatAmount=103000, totalAmount=1389000
+   - Phí dịch vụ chạm trần: subtotal=3.200.000, lateMinutes=0 -> serviceFee=150000 (trần tối đa), vatAmount=268000, totalAmount=3618000
+   - Giao trễ từ 30 phút: POST /api/orders/20/deliver {"lateMinutes":30} (subtotal=1.100.000) -> serviceFee=0, vatAmount=88000, totalAmount=1188000
+3. tc43_04_05_deliverValidationAndConflictErrors (PASS):
+   - Đơn không tồn tại (#999) -> HTTP 404 Not Found
+   - lateMinutes sai (-5, "abc", 10.5) -> HTTP 400 Bad Request
+   - Đơn chưa xác nhận (#2 PENDING) -> HTTP 409 Conflict
+   - Chưa tới ngày giao (#3 CONFIRMED, deliveryDate=2026-12-17 != TODAY) -> HTTP 409 Conflict
+4. Tăng suất sau giờ chốt bếp (quy tắc tự quyết tại spec.md Mục 4.2, pass trong Stage2IncreaseQuantityApiTest):
+   - POST /api/orders/3/increase-quantity {"newQuantity":30} (đơn #3 giao ngày mai 2026-12-17 = TODAY + 1) -> HTTP 409 Conflict, giữ nguyên số suất cũ
+5. tc43_07_08_dailyReportExactSampleDataAndHalfUpRoundingAndInvalidDate (PASS):
+   - GET /api/reports/daily?date=2026-12-15 (dữ liệu mẫu init.sql: 4 đơn DELIVERED #12,#13,#14,#16, bỏ qua #15 CANCELLED)
+     -> HTTP 200 OK: deliveredOrders=4, deliveredQuantity=100, totalDailyLimit=250, occupancyRate=40, revenue=5338000
+   - Kiểm tra làm tròn 0,5 lên: 90 suất / 240 suất (37,5%) -> occupancyRate=38
+   - Báo cáo thiếu tham số date hoặc ngày sai (2026-02-30) -> HTTP 400 Bad Request
 ```
 
 ---
@@ -145,6 +173,63 @@ Ghi các ca: giao đúng giờ, phí dịch vụ chạm trần, giao trễ từ 
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
 ```text
-(Dán kết quả tại đây)
+# git log --oneline (trước khi commit Chặng 3)
+d855cb3 4.2 submission git diff
+9862745 stage1 4.1
+fa62a4c agent spec plan
+12e8b12 first-commit
+221d96b first commit
+
+# git diff --stat 12e8b12 (bao gồm toàn bộ thay đổi đến hết Chặng 3)
+ starter-kit/agent.md                               | 564 ++++++++++++++++
+ .../controller/MealOrderController.java            |  33 +-
+ .../cateringbox/controller/ReportController.java   |  23 +
+ .../com/cateringbox/dto/DailyReportResponse.java   |  45 ++
+ .../com/cateringbox/dto/DeliverOrderRequest.java   |   8 +
+ .../cateringbox/dto/IncreaseQuantityRequest.java   |   8 +
+ .../cateringbox/dto/IncreaseQuantityResponse.java  |  28 +
+ .../exception/GlobalExceptionHandler.java          |   6 +
+ .../cateringbox/model/OrderQuantityHistory.java    |  65 ++
+ .../repository/MealOrderRepository.java            |  12 +
+ .../repository/OrderQuantityHistoryRepository.java |   9 +
+ .../com/cateringbox/service/MealOrderService.java  | 194 +++++-
+ .../src/main/resources/application.properties      |   1 +
+ .../java/com/cateringbox/Stage1OrderApiTest.java   | 183 +++++
+ .../cateringbox/Stage2IncreaseQuantityApiTest.java | 264 ++++++++
+ starter-kit/cateringbox-order/frontend/src/App.jsx | 294 ++++++++-
+ .../frontend/src/api/ordersApi.js                  |  46 +-
+ .../cateringbox-order/frontend/src/styles.css      |  71 ++
+ starter-kit/docs/plan.md                           | 176 +++++
+ starter-kit/docs/spec.md                           | 344 ++++++++++
+ starter-kit/sample-agent.diff                      | 734 +++++++++++++--------
+ starter-kit/submission.md                          |  92 ++-
+ (+ tệp test mới Chặng 3: Stage3DeliverAndReportApiTest.java)
+
+# git status --short (trước khi commit Chặng 3)
+ M starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/MealOrderController.java
+ A starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/ReportController.java
+ A starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DailyReportResponse.java
+ A starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DeliverOrderRequest.java
+ M starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java
+ M starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/service/MealOrderService.java
+ M starter-kit/cateringbox-order/frontend/src/App.jsx
+ M starter-kit/cateringbox-order/frontend/src/api/ordersApi.js
+ M starter-kit/cateringbox-order/frontend/src/styles.css
+ M starter-kit/docs/plan.md
+ M starter-kit/sample-agent.diff
+ M starter-kit/submission.md
+?? starter-kit/cateringbox-order/backend/src/test/java/com/cateringbox/Stage3DeliverAndReportApiTest.java
+
+# npm run build (trong starter-kit/cateringbox-order/frontend/)
+vite v5.4.21 building for production...
+✓ 32 modules transformed.
+dist/index.html                   0.42 kB │ gzip:  0.29 kB
+dist/assets/index-BVYdgchz.css    1.88 kB │ gzip:  0.71 kB
+dist/assets/index-DKRhBgar.js   153.26 kB │ gzip: 48.82 kB
+✓ built in 406ms
+
+Nhận xét phạm vi sửa đổi:
+- Toàn bộ thay đổi mã nguồn đều nằm gọn trong phạm vi yêu cầu tại `backend/` và `frontend/` (cùng các tệp tài liệu `agent.md`, `docs/spec.md`, `docs/plan.md`, `submission.md`), không sửa `.env`, `init.sql`, `build.gradle` hay các tệp wrapper ngoài phạm vi.
+- Riêng tệp `starter-kit/sample-agent.diff` được dùng làm nơi lưu checkpoint `git diff` qua từng chặng theo quy trình làm việc đã thống nhất; trước khi nộp cuối cùng có thể giữ nguyên hoặc khôi phục bản gốc bằng `git checkout 12e8b12 -- starter-kit/sample-agent.diff` nếu cần giữ đúng file mẫu ban đầu của đề bài.
 ```
 

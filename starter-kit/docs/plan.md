@@ -133,11 +133,11 @@
 
 ### Danh sách Task Chặng 3
 
-- [ ] **Task 3.1 – Tạo DTO cho Giao đơn & Báo cáo ngày giao**
+- [x] **Task 3.1 – Tạo DTO cho Giao đơn & Báo cáo ngày giao**
   - Tạo mới `backend/src/main/java/com/cateringbox/dto/DeliverOrderRequest.java` (`Integer lateMinutes`).
   - Tạo mới `backend/src/main/java/com/cateringbox/dto/DailyReportResponse.java` (`String date`, `int deliveredOrders`, `int deliveredQuantity`, `int totalDailyLimit`, `int occupancyRate`, `int revenue`).
 
-- [ ] **Task 3.2 – Triển khai Service & Controller Giao đơn (`POST /api/orders/{id}/deliver`)**
+- [x] **Task 3.2 – Triển khai Service & Controller Giao đơn (`POST /api/orders/{id}/deliver`)**
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`: thêm `deliverOrder(Long orderId, DeliverOrderRequest request)` (`@Transactional`):
     1. Tìm đơn `orderId` (`404`).
     2. Xác định `lateMinutes = (request == null || request.getLateMinutes() == null) ? 0 : request.getLateMinutes()`. Nếu `lateMinutes < 0` $\rightarrow$ `400`.
@@ -151,7 +151,7 @@
     6. Lưu `lateMinutes`, `serviceFee`, `vatAmount`, `totalAmount`, `status = DELIVERED`, `deliveredDate = getToday()`, trả `order` đã cập nhật.
   - `backend/src/main/java/com/cateringbox/controller/MealOrderController.java`: thêm `@PostMapping("/{id}/deliver")` nhận `@RequestBody(required = false) DeliverOrderRequest`.
 
-- [ ] **Task 3.3 – Triển khai Repository, Service & Controller Báo cáo ngày giao (`GET /api/reports/daily`)**
+- [x] **Task 3.3 – Triển khai Repository, Service & Controller Báo cáo ngày giao (`GET /api/reports/daily`)**
   - `backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java`: thêm `findByStatusAndDeliveryDateOrderByIdAsc(OrderStatus status, LocalDate deliveryDate)`.
   - `backend/src/main/java/com/cateringbox/service/MealOrderService.java`: thêm `getDailyReport(String rawDate)`:
     1. Kiểm tra `rawDate` qua `parseStrictDate(rawDate, "date")` (thiếu/rỗng/sai lịch $\rightarrow$ `400`).
@@ -159,18 +159,18 @@
     3. Tính `deliveredOrders`, `deliveredQuantity`, `totalDailyLimit` (tổng `dailyLimit` tất cả món từ `menuItemRepository`), `occupancyRate` (làm tròn `0,5` lên bằng số nguyên), và `revenue` (tổng `totalAmount`).
   - Tạo mới `backend/src/main/java/com/cateringbox/controller/ReportController.java` phục vụ `@GetMapping("/api/reports/daily")`.
 
-- [ ] **Task 3.4 – Cập nhật Giao diện React cho Chặng 3**
+- [x] **Task 3.4 – Cập nhật Giao diện React cho Chặng 3**
   - `frontend/src/api/ordersApi.js`: thêm `deliverOrder(orderId, lateMinutes)` và `fetchDailyReport(date)`.
   - `frontend/src/App.jsx` & `frontend/src/styles.css`:
     - Trên đơn `CONFIRMED`, thêm nút **`Giao đơn`** mở ô nhập `lateMinutes` (không bắt buộc, để trống mặc định `0`), gửi API và cập nhật lại danh sách.
     - Mở rộng bảng đơn hiển thị rõ chi tiết tài chính cho đơn `DELIVERED`: Phí dịch vụ, VAT, Tổng thanh toán, số phút trễ (nếu có).
     - Thêm thẻ **`Báo cáo theo ngày giao`** (chọn ngày + nút `Xem báo cáo`) hiển thị rõ 4 chỉ số: Số đơn đã giao, Tổng số suất đã giao (`/ totalDailyLimit`), Tỷ lệ lấp đầy (`%`), Doanh thu (`VND`).
 
-- [ ] **Task 3.5 – Build, Kiểm thử Chặng 3 & Kiểm thử Hồi quy Toàn hệ thống**
+- [x] **Task 3.5 – Build, Kiểm thử Chặng 3 & Kiểm thử Hồi quy Toàn hệ thống**
   - Biên dịch Backend và chạy `npm run build` tại `frontend/` đảm bảo không lỗi cú pháp, không lỗi console.
   - Kiểm thử đầy đủ các ca `TC-4.3-02` đến `TC-4.3-08` (đặc biệt các ca tính phí dịch vụ làm tròn lên `1.224.000 -> 62.000`, chạm trần `150.000`, trễ `29` vs `30` phút, hậu kiểm sau `DELIVERED`, báo cáo ngày `2026-12-15` và ngày không hợp lệ).
   - Kiểm thử hồi quy các chức năng nền (`GET /api/health`, `GET /api/menu-items`, chặn tạo đơn `< 5` suất) và kiểm tra `git status` / `git diff --stat` không sửa tệp ngoài phạm vi.
 
-- [ ] **Task 3.6 – Checkpoint Chặng 3 (Bắt buộc)**
+- [x] **Task 3.6 – Checkpoint Chặng 3 (Bắt buộc)**
   - Thực hiện `git diff` cho toàn bộ thay đổi và ghi vào `sample-agent.diff`.
   - Trình bày tổng kết toàn bộ Chặng 3 và **dừng lại hỏi người dùng** xem xác nhận hoàn tất hay cần phản hồi/chỉnh sửa thêm.

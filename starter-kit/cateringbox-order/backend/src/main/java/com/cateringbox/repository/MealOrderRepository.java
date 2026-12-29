@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 public interface MealOrderRepository extends JpaRepository<MealOrder, Long> {
   List<MealOrder> findAllByOrderByIdAsc();
 
+  List<MealOrder> findByStatusAndDeliveryDateOrderByIdAsc(OrderStatus status, LocalDate deliveryDate);
+
   @Query("SELECT COALESCE(SUM(o.quantity), 0) FROM MealOrder o WHERE o.menuItem.id = :menuItemId AND o.deliveryDate = :deliveryDate AND o.status <> :excludedStatus")
   int sumReservedQuantity(
       @Param("menuItemId") Long menuItemId,

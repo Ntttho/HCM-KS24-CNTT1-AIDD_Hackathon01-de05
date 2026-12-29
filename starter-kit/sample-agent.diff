@@ -1,550 +1,498 @@
 diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/MealOrderController.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/MealOrderController.java
-index 5e3dfcd..0807251 100644
+index 0807251..7031320 100644
 --- a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/MealOrderController.java
 +++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/MealOrderController.java
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,7 @@
  package com.cateringbox.controller;
  
  import com.cateringbox.dto.CreateOrderRequest;
-+import com.cateringbox.dto.IncreaseQuantityRequest;
-+import com.cateringbox.dto.IncreaseQuantityResponse;
++import com.cateringbox.dto.DeliverOrderRequest;
+ import com.cateringbox.dto.IncreaseQuantityRequest;
+ import com.cateringbox.dto.IncreaseQuantityResponse;
  import com.cateringbox.model.MealOrder;
- import com.cateringbox.service.MealOrderService;
- import java.util.List;
-@@ -35,4 +37,16 @@ public class MealOrderController {
-   public Map<String, MealOrder> confirmOrder(@PathVariable Long id) {
-     return Map.of("order", mealOrderService.confirmOrder(id));
+@@ -49,4 +50,11 @@ public class MealOrderController {
+   public Map<String, Object> getOrderHistory(@PathVariable Long id) {
+     return Map.of("orderId", id, "history", mealOrderService.getOrderHistory(id));
    }
 +
-+  @PostMapping("/{id}/increase-quantity")
-+  public IncreaseQuantityResponse increaseQuantity(
++  @PostMapping("/{id}/deliver")
++  public Map<String, MealOrder> deliverOrder(
 +      @PathVariable Long id,
-+      @RequestBody(required = false) IncreaseQuantityRequest request) {
-+    return mealOrderService.increaseOrderQuantity(id, request);
-+  }
-+
-+  @GetMapping("/{id}/history")
-+  public Map<String, Object> getOrderHistory(@PathVariable Long id) {
-+    return Map.of("orderId", id, "history", mealOrderService.getOrderHistory(id));
++      @RequestBody(required = false) DeliverOrderRequest request) {
++    return Map.of("order", mealOrderService.deliverOrder(id, request));
 +  }
  }
-diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityRequest.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityRequest.java
+diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/ReportController.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/ReportController.java
 new file mode 100644
-index 0000000..fadb152
+index 0000000..dac988e
 --- /dev/null
-+++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityRequest.java
++++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/controller/ReportController.java
+@@ -0,0 +1,23 @@
++package com.cateringbox.controller;
++
++import com.cateringbox.dto.DailyReportResponse;
++import com.cateringbox.service.MealOrderService;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
++import org.springframework.web.bind.annotation.RestController;
++
++@RestController
++@RequestMapping("/api/reports")
++public class ReportController {
++  private final MealOrderService mealOrderService;
++
++  public ReportController(MealOrderService mealOrderService) {
++    this.mealOrderService = mealOrderService;
++  }
++
++  @GetMapping("/daily")
++  public DailyReportResponse getDailyReport(@RequestParam(required = false) String date) {
++    return mealOrderService.getDailyReport(date);
++  }
++}
+diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DailyReportResponse.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DailyReportResponse.java
+new file mode 100644
+index 0000000..e5bc60c
+--- /dev/null
++++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DailyReportResponse.java
+@@ -0,0 +1,45 @@
++package com.cateringbox.dto;
++
++public class DailyReportResponse {
++  private String date;
++  private int deliveredOrders;
++  private int deliveredQuantity;
++  private int totalDailyLimit;
++  private int occupancyRate;
++  private int revenue;
++
++  public DailyReportResponse() {}
++
++  public DailyReportResponse(
++      String date,
++      int deliveredOrders,
++      int deliveredQuantity,
++      int totalDailyLimit,
++      int occupancyRate,
++      int revenue) {
++    this.date = date;
++    this.deliveredOrders = deliveredOrders;
++    this.deliveredQuantity = deliveredQuantity;
++    this.totalDailyLimit = totalDailyLimit;
++    this.occupancyRate = occupancyRate;
++    this.revenue = revenue;
++  }
++
++  public String getDate() { return date; }
++  public void setDate(String date) { this.date = date; }
++
++  public int getDeliveredOrders() { return deliveredOrders; }
++  public void setDeliveredOrders(int deliveredOrders) { this.deliveredOrders = deliveredOrders; }
++
++  public int getDeliveredQuantity() { return deliveredQuantity; }
++  public void setDeliveredQuantity(int deliveredQuantity) { this.deliveredQuantity = deliveredQuantity; }
++
++  public int getTotalDailyLimit() { return totalDailyLimit; }
++  public void setTotalDailyLimit(int totalDailyLimit) { this.totalDailyLimit = totalDailyLimit; }
++
++  public int getOccupancyRate() { return occupancyRate; }
++  public void setOccupancyRate(int occupancyRate) { this.occupancyRate = occupancyRate; }
++
++  public int getRevenue() { return revenue; }
++  public void setRevenue(int revenue) { this.revenue = revenue; }
++}
+diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DeliverOrderRequest.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DeliverOrderRequest.java
+new file mode 100644
+index 0000000..a68af6d
+--- /dev/null
++++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/DeliverOrderRequest.java
 @@ -0,0 +1,8 @@
 +package com.cateringbox.dto;
 +
-+public class IncreaseQuantityRequest {
-+  private Integer newQuantity;
++public class DeliverOrderRequest {
++  private Integer lateMinutes;
 +
-+  public Integer getNewQuantity() { return newQuantity; }
-+  public void setNewQuantity(Integer newQuantity) { this.newQuantity = newQuantity; }
++  public Integer getLateMinutes() { return lateMinutes; }
++  public void setLateMinutes(Integer lateMinutes) { this.lateMinutes = lateMinutes; }
 +}
-diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityResponse.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityResponse.java
-new file mode 100644
-index 0000000..1747329
---- /dev/null
-+++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/dto/IncreaseQuantityResponse.java
-@@ -0,0 +1,28 @@
-+package com.cateringbox.dto;
+diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java
+index 9f644ec..3627a77 100644
+--- a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java
++++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/MealOrderRepository.java
+@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
+ public interface MealOrderRepository extends JpaRepository<MealOrder, Long> {
+   List<MealOrder> findAllByOrderByIdAsc();
+ 
++  List<MealOrder> findByStatusAndDeliveryDateOrderByIdAsc(OrderStatus status, LocalDate deliveryDate);
 +
-+import com.cateringbox.model.MealOrder;
-+import com.cateringbox.model.OrderQuantityHistory;
-+import java.util.List;
-+
-+public class IncreaseQuantityResponse {
-+  private MealOrder order;
-+  private int fee;
-+  private List<OrderQuantityHistory> history;
-+
-+  public IncreaseQuantityResponse() {}
-+
-+  public IncreaseQuantityResponse(MealOrder order, int fee, List<OrderQuantityHistory> history) {
-+    this.order = order;
-+    this.fee = fee;
-+    this.history = history;
-+  }
-+
-+  public MealOrder getOrder() { return order; }
-+  public void setOrder(MealOrder order) { this.order = order; }
-+
-+  public int getFee() { return fee; }
-+  public void setFee(int fee) { this.fee = fee; }
-+
-+  public List<OrderQuantityHistory> getHistory() { return history; }
-+  public void setHistory(List<OrderQuantityHistory> history) { this.history = history; }
-+}
-diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/model/OrderQuantityHistory.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/model/OrderQuantityHistory.java
-new file mode 100644
-index 0000000..90858c9
---- /dev/null
-+++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/model/OrderQuantityHistory.java
-@@ -0,0 +1,65 @@
-+package com.cateringbox.model;
-+
-+import com.fasterxml.jackson.annotation.JsonIgnore;
-+import jakarta.persistence.*;
-+import java.time.LocalDate;
-+
-+@Entity
-+@Table(name = "order_quantity_histories")
-+public class OrderQuantityHistory {
-+  @Id
-+  @GeneratedValue(strategy = GenerationType.IDENTITY)
-+  private Long id;
-+
-+  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-+  @JoinColumn(name = "order_id", nullable = false)
-+  @JsonIgnore
-+  private MealOrder order;
-+
-+  @Column(name = "order_id", insertable = false, updatable = false)
-+  private Long orderId;
-+
-+  @Column(name = "old_quantity", nullable = false)
-+  private int oldQuantity;
-+
-+  @Column(name = "new_quantity", nullable = false)
-+  private int newQuantity;
-+
-+  @Column(name = "added_quantity", nullable = false)
-+  private int addedQuantity;
-+
-+  @Column(nullable = false)
-+  private int fee;
-+
-+  @Column(name = "modified_date", nullable = false)
-+  private LocalDate modifiedDate;
-+
-+  public Long getId() { return id; }
-+  public void setId(Long id) { this.id = id; }
-+
-+  public MealOrder getOrder() { return order; }
-+  public void setOrder(MealOrder order) {
-+    this.order = order;
-+    this.orderId = order != null ? order.getId() : null;
-+  }
-+
-+  public Long getOrderId() {
-+    return orderId != null ? orderId : (order != null ? order.getId() : null);
-+  }
-+  public void setOrderId(Long orderId) { this.orderId = orderId; }
-+
-+  public int getOldQuantity() { return oldQuantity; }
-+  public void setOldQuantity(int oldQuantity) { this.oldQuantity = oldQuantity; }
-+
-+  public int getNewQuantity() { return newQuantity; }
-+  public void setNewQuantity(int newQuantity) { this.newQuantity = newQuantity; }
-+
-+  public int getAddedQuantity() { return addedQuantity; }
-+  public void setAddedQuantity(int addedQuantity) { this.addedQuantity = addedQuantity; }
-+
-+  public int getFee() { return fee; }
-+  public void setFee(int fee) { this.fee = fee; }
-+
-+  public LocalDate getModifiedDate() { return modifiedDate; }
-+  public void setModifiedDate(LocalDate modifiedDate) { this.modifiedDate = modifiedDate; }
-+}
-diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/OrderQuantityHistoryRepository.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/OrderQuantityHistoryRepository.java
-new file mode 100644
-index 0000000..cb6b712
---- /dev/null
-+++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/repository/OrderQuantityHistoryRepository.java
-@@ -0,0 +1,9 @@
-+package com.cateringbox.repository;
-+
-+import com.cateringbox.model.OrderQuantityHistory;
-+import java.util.List;
-+import org.springframework.data.jpa.repository.JpaRepository;
-+
-+public interface OrderQuantityHistoryRepository extends JpaRepository<OrderQuantityHistory, Long> {
-+  List<OrderQuantityHistory> findByOrderIdOrderByIdAsc(Long orderId);
-+}
+   @Query("SELECT COALESCE(SUM(o.quantity), 0) FROM MealOrder o WHERE o.menuItem.id = :menuItemId AND o.deliveryDate = :deliveryDate AND o.status <> :excludedStatus")
+   int sumReservedQuantity(
+       @Param("menuItemId") Long menuItemId,
 diff --git a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/service/MealOrderService.java b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/service/MealOrderService.java
-index 8d56215..7c246ed 100644
+index 7c246ed..df660b7 100644
 --- a/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/service/MealOrderService.java
 +++ b/starter-kit/cateringbox-order/backend/src/main/java/com/cateringbox/service/MealOrderService.java
-@@ -1,12 +1,16 @@
+@@ -1,6 +1,8 @@
  package com.cateringbox.service;
  
  import com.cateringbox.dto.CreateOrderRequest;
-+import com.cateringbox.dto.IncreaseQuantityRequest;
-+import com.cateringbox.dto.IncreaseQuantityResponse;
++import com.cateringbox.dto.DailyReportResponse;
++import com.cateringbox.dto.DeliverOrderRequest;
+ import com.cateringbox.dto.IncreaseQuantityRequest;
+ import com.cateringbox.dto.IncreaseQuantityResponse;
  import com.cateringbox.exception.ApiException;
- import com.cateringbox.model.MealOrder;
- import com.cateringbox.model.MenuItem;
-+import com.cateringbox.model.OrderQuantityHistory;
- import com.cateringbox.model.OrderStatus;
- import com.cateringbox.repository.MealOrderRepository;
- import com.cateringbox.repository.MenuItemRepository;
-+import com.cateringbox.repository.OrderQuantityHistoryRepository;
- import java.time.LocalDate;
- import java.time.format.DateTimeParseException;
- import java.util.List;
-@@ -18,17 +22,23 @@ import org.springframework.transaction.annotation.Transactional;
- @Service
- public class MealOrderService {
-   public static final int MIN_ORDER_QUANTITY = 5;
-+  public static final int MAX_ADDED_QUANTITY_PER_MODIFICATION = 30;
-+  public static final int MAX_MODIFY_COUNT = 2;
-+  public static final int TIER1_LIMIT = 10;
+@@ -25,6 +27,8 @@ public class MealOrderService {
+   public static final int MAX_ADDED_QUANTITY_PER_MODIFICATION = 30;
+   public static final int MAX_MODIFY_COUNT = 2;
+   public static final int TIER1_LIMIT = 10;
++  public static final int LATE_FEE_WAIVER_MINUTES = 30;
++  public static final long MAX_SERVICE_FEE = 150_000L;
  
    private final MealOrderRepository mealOrderRepository;
    private final MenuItemRepository menuItemRepository;
-+  private final OrderQuantityHistoryRepository orderQuantityHistoryRepository;
-   private final String configuredToday;
- 
-   public MealOrderService(
-       MealOrderRepository mealOrderRepository,
-       MenuItemRepository menuItemRepository,
-+      OrderQuantityHistoryRepository orderQuantityHistoryRepository,
-       @Value("${cateringbox.today:2026-12-16}") String configuredToday) {
-     this.mealOrderRepository = mealOrderRepository;
-     this.menuItemRepository = menuItemRepository;
-+    this.orderQuantityHistoryRepository = orderQuantityHistoryRepository;
-     this.configuredToday = configuredToday;
-   }
- 
-@@ -134,4 +144,81 @@ public class MealOrderService {
-     order.setStatus(OrderStatus.CONFIRMED);
-     return mealOrderRepository.save(order);
+@@ -221,4 +225,67 @@ public class MealOrderService {
+     }
+     return orderQuantityHistoryRepository.findByOrderIdOrderByIdAsc(orderId);
    }
 +
 +  @Transactional
-+  public IncreaseQuantityResponse increaseOrderQuantity(Long orderId, IncreaseQuantityRequest request) {
++  public MealOrder deliverOrder(Long orderId, DeliverOrderRequest request) {
 +    MealOrder order = mealOrderRepository.findById(orderId)
 +        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
 +
-+    if (request == null || request.getNewQuantity() == null) {
-+      throw new ApiException(HttpStatus.BAD_REQUEST, "newQuantity is required");
-+    }
-+    int newQuantity = request.getNewQuantity();
-+    int oldQuantity = order.getQuantity();
-+    int addedQuantity = newQuantity - oldQuantity;
-+    if (addedQuantity <= 0) {
-+      throw new ApiException(HttpStatus.BAD_REQUEST, "newQuantity must be greater than current quantity");
-+    }
-+    if (addedQuantity > MAX_ADDED_QUANTITY_PER_MODIFICATION) {
-+      throw new ApiException(
-+          HttpStatus.BAD_REQUEST,
-+          "Cannot add more than " + MAX_ADDED_QUANTITY_PER_MODIFICATION + " portions per increase");
++    int lateMinutes = (request == null || request.getLateMinutes() == null) ? 0 : request.getLateMinutes();
++    if (lateMinutes < 0) {
++      throw new ApiException(HttpStatus.BAD_REQUEST, "lateMinutes must be a whole number >= 0");
 +    }
 +
-+    if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {
-+      throw new ApiException(HttpStatus.CONFLICT, "Only PENDING or CONFIRMED orders can increase quantity");
++    if (order.getStatus() != OrderStatus.CONFIRMED) {
++      throw new ApiException(HttpStatus.CONFLICT, "Only CONFIRMED orders can be delivered");
 +    }
 +
 +    LocalDate today = getToday();
-+    if (!order.getDeliveryDate().isAfter(today)) {
-+      throw new ApiException(HttpStatus.CONFLICT, "Cannot increase quantity on or after delivery date");
-+    }
-+    if (order.getDeliveryDate().equals(today.plusDays(1))) {
-+      throw new ApiException(
-+          HttpStatus.CONFLICT,
-+          "Cannot increase quantity after kitchen cutoff time for tomorrow's delivery");
++    if (!today.equals(order.getDeliveryDate())) {
++      throw new ApiException(HttpStatus.CONFLICT, "Order can only be delivered on its scheduled deliveryDate");
 +    }
 +
-+    if (order.getModifyCount() >= MAX_MODIFY_COUNT) {
-+      throw new ApiException(
-+          HttpStatus.CONFLICT,
-+          "Order has reached maximum quantity increase limit (" + MAX_MODIFY_COUNT + ")");
++    long subtotal = (long) order.getBaseAmount() + order.getAddedAmount();
++    int serviceFee = 0;
++    if (lateMinutes < LATE_FEE_WAIVER_MINUTES) {
++      long roundedUp5Percent = ((subtotal * 5L + 99_999L) / 100_000L) * 1000L;
++      serviceFee = (int) Math.min(MAX_SERVICE_FEE, roundedUp5Percent);
 +    }
 +
-+    int remainingQuota = calculateRemainingQuota(order.getMenuItem(), order.getDeliveryDate());
-+    if (addedQuantity > remainingQuota) {
-+      throw new ApiException(
-+          HttpStatus.CONFLICT,
-+          "Added quantity exceeds remaining daily limit (" + remainingQuota + " remaining)");
-+    }
++    long taxable = subtotal + serviceFee;
++    int vatAmount = (int) (((taxable * 8L + 50_000L) / 100_000L) * 1000L);
++    int totalAmount = (int) (subtotal + serviceFee + vatAmount);
 +
-+    int tier1 = Math.min(addedQuantity, TIER1_LIMIT);
-+    int tier2 = Math.max(0, addedQuantity - TIER1_LIMIT);
-+    int fee = (int) (tier1 * (long) order.getUnitPrice() + (tier2 * (long) order.getUnitPrice() * 9L + 5L) / 10L);
-+
-+    order.setQuantity(newQuantity);
-+    order.setModifyCount(order.getModifyCount() + 1);
-+    order.setAddedAmount(order.getAddedAmount() + fee);
-+    MealOrder savedOrder = mealOrderRepository.save(order);
-+
-+    OrderQuantityHistory historyRecord = new OrderQuantityHistory();
-+    historyRecord.setOrder(savedOrder);
-+    historyRecord.setOldQuantity(oldQuantity);
-+    historyRecord.setNewQuantity(newQuantity);
-+    historyRecord.setAddedQuantity(addedQuantity);
-+    historyRecord.setFee(fee);
-+    historyRecord.setModifiedDate(today);
-+    orderQuantityHistoryRepository.save(historyRecord);
-+
-+    List<OrderQuantityHistory> history =
-+        orderQuantityHistoryRepository.findByOrderIdOrderByIdAsc(savedOrder.getId());
-+    return new IncreaseQuantityResponse(savedOrder, fee, history);
++    order.setLateMinutes(lateMinutes);
++    order.setServiceFee(serviceFee);
++    order.setVatAmount(vatAmount);
++    order.setTotalAmount(totalAmount);
++    order.setStatus(OrderStatus.DELIVERED);
++    order.setDeliveredDate(today);
++    return mealOrderRepository.save(order);
 +  }
 +
-+  public List<OrderQuantityHistory> getOrderHistory(Long orderId) {
-+    if (!mealOrderRepository.existsById(orderId)) {
-+      throw new ApiException(HttpStatus.NOT_FOUND, "Order not found");
-+    }
-+    return orderQuantityHistoryRepository.findByOrderIdOrderByIdAsc(orderId);
++  public DailyReportResponse getDailyReport(String rawDate) {
++    LocalDate targetDate = parseStrictDate(rawDate, "date");
++    List<MealOrder> delivered =
++        mealOrderRepository.findByStatusAndDeliveryDateOrderByIdAsc(OrderStatus.DELIVERED, targetDate);
++
++    int deliveredOrders = delivered.size();
++    int deliveredQuantity = delivered.stream().mapToInt(MealOrder::getQuantity).sum();
++    int totalDailyLimit = menuItemRepository.findAllByOrderByIdAsc().stream()
++        .mapToInt(MenuItem::getDailyLimit)
++        .sum();
++    int occupancyRate = totalDailyLimit == 0
++        ? 0
++        : (int) (((long) deliveredQuantity * 100L * 2L + totalDailyLimit) / (2L * totalDailyLimit));
++    int revenue = delivered.stream().mapToInt(MealOrder::getTotalAmount).sum();
++
++    return new DailyReportResponse(
++        targetDate.toString(),
++        deliveredOrders,
++        deliveredQuantity,
++        totalDailyLimit,
++        occupancyRate,
++        revenue);
 +  }
  }
-diff --git a/starter-kit/cateringbox-order/backend/src/test/java/com/cateringbox/Stage1OrderApiTest.java b/starter-kit/cateringbox-order/backend/src/test/java/com/cateringbox/Stage1OrderApiTest.java
-index 4d6fa6d..3e726bd 100644
---- a/starter-kit/cateringbox-order/backend/src/test/java/com/cateringbox/Stage1OrderApiTest.java
-+++ b/starter-kit/cateringbox-order/backend/src/test/java/com/cateringbox/Stage1OrderApiTest.java
-@@ -14,6 +14,7 @@ import com.cateringbox.model.MenuItem;
- import com.cateringbox.model.OrderStatus;
- import com.cateringbox.repository.MealOrderRepository;
- import com.cateringbox.repository.MenuItemRepository;
-+import com.cateringbox.repository.OrderQuantityHistoryRepository;
- import com.cateringbox.service.MealOrderService;
- import java.time.LocalDate;
- import java.util.List;
-@@ -39,6 +40,9 @@ class Stage1OrderApiTest {
-   @MockBean
-   private MenuItemRepository menuItemRepository;
- 
-+  @MockBean
-+  private OrderQuantityHistoryRepository orderQuantityHistoryRepository;
-+
-   private MenuItem menuItem(long id, String name, int price, int limit) {
-     MenuItem item = new MenuItem();
-     item.setId(id);
 diff --git a/starter-kit/cateringbox-order/frontend/src/App.jsx b/starter-kit/cateringbox-order/frontend/src/App.jsx
-index 541c5f4..f662570 100644
+index f662570..97305c8 100644
 --- a/starter-kit/cateringbox-order/frontend/src/App.jsx
 +++ b/starter-kit/cateringbox-order/frontend/src/App.jsx
-@@ -1,5 +1,13 @@
- import { useEffect, useState } from "react";
--import { confirmOrder, createOrder, fetchHealth, fetchMenuItems, fetchOrders } from "./api/ordersApi";
-+import {
-+  confirmOrder,
-+  createOrder,
-+  fetchHealth,
-+  fetchMenuItems,
-+  fetchOrderHistory,
-+  fetchOrders,
-+  increaseOrderQuantity,
-+} from "./api/ordersApi";
- 
- const INITIAL_FORM = {
-   menuItemId: "1",
-@@ -24,6 +32,9 @@ export default function App() {
-   const [form, setForm] = useState(INITIAL_FORM);
-   const [filters, setFilters] = useState({ status: "", date: "" });
-   const [banner, setBanner] = useState(null);
-+  const [increaseTarget, setIncreaseTarget] = useState(null);
-+  const [newQuantityInput, setNewQuantityInput] = useState("");
-+  const [historyPanel, setHistoryPanel] = useState(null);
+@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
+ import {
+   confirmOrder,
+   createOrder,
++  deliverOrder,
++  fetchDailyReport,
+   fetchHealth,
+   fetchMenuItems,
+   fetchOrderHistory,
+@@ -35,6 +37,10 @@ export default function App() {
+   const [increaseTarget, setIncreaseTarget] = useState(null);
+   const [newQuantityInput, setNewQuantityInput] = useState("");
+   const [historyPanel, setHistoryPanel] = useState(null);
++  const [deliverTarget, setDeliverTarget] = useState(null);
++  const [lateMinutesInput, setLateMinutesInput] = useState("");
++  const [reportDate, setReportDate] = useState("2026-12-15");
++  const [report, setReport] = useState(null);
  
    async function refreshList(nextFilters = filters) {
      try {
-@@ -64,6 +75,47 @@ export default function App() {
+@@ -46,11 +52,23 @@ export default function App() {
      }
    }
  
-+  function openIncreaseForm(order) {
-+    setIncreaseTarget(order);
-+    setNewQuantityInput(String(order.quantity + 5));
++  async function loadReport(targetDate = reportDate) {
++    try {
++      const data = await fetchDailyReport(targetDate);
++      setReport(data);
++    } catch (err) {
++      setBanner({ type: "err", text: err.message });
++    }
 +  }
 +
-+  async function handleIncreaseSubmit(event) {
+   useEffect(() => {
+     refreshList();
+     fetchMenuItems()
+       .then((data) => setMenuItems(data.menuItems))
+       .catch((err) => setBanner({ type: "err", text: err.message }));
++    fetchDailyReport("2026-12-15")
++      .then((data) => setReport(data))
++      .catch(() => {});
+   }, []);
+ 
+   async function handleCreate(event) {
+@@ -76,6 +94,7 @@ export default function App() {
+   }
+ 
+   function openIncreaseForm(order) {
++    setDeliverTarget(null);
+     setIncreaseTarget(order);
+     setNewQuantityInput(String(order.quantity + 5));
+   }
+@@ -116,6 +135,39 @@ export default function App() {
+     }
+   }
+ 
++  function openDeliverForm(order) {
++    setIncreaseTarget(null);
++    setDeliverTarget(order);
++    setLateMinutesInput("");
++  }
++
++  async function handleDeliverSubmit(event) {
 +    event.preventDefault();
-+    if (!increaseTarget) return;
++    if (!deliverTarget) return;
 +    try {
-+      const parsedQty = newQuantityInput === "" ? null : Number(newQuantityInput);
-+      const data = await increaseOrderQuantity(increaseTarget.id, parsedQty);
++      const lateMinutes = lateMinutesInput === "" ? null : Number(lateMinutesInput);
++      const data = await deliverOrder(deliverTarget.id, lateMinutes);
++      const o = data.order;
 +      setBanner({
 +        type: "ok",
-+        text: `Đã tăng suất đơn #${data.order.id} lên ${data.order.quantity} suất · Phí tăng suất: ${money(data.fee)}`,
++        text: `Đã giao đơn #${o.id} · Phí DV: ${money(o.serviceFee)} · VAT: ${money(o.vatAmount)} · Tổng: ${money(o.totalAmount)}`,
 +      });
-+      setHistoryPanel({
-+        orderId: data.order.id,
-+        companyName: data.order.companyName,
-+        records: data.history || [],
-+      });
-+      setIncreaseTarget(null);
-+      setNewQuantityInput("");
++      setDeliverTarget(null);
++      setLateMinutesInput("");
 +      await refreshList();
++      if (report && report.date === o.deliveryDate) {
++        await loadReport(o.deliveryDate);
++      }
 +    } catch (err) {
 +      setBanner({ type: "err", text: err.message });
 +    }
 +  }
 +
-+  async function handleViewHistory(order) {
-+    try {
-+      const data = await fetchOrderHistory(order.id);
-+      setHistoryPanel({
-+        orderId: order.id,
-+        companyName: order.companyName,
-+        records: data.history || [],
-+      });
-+    } catch (err) {
-+      setBanner({ type: "err", text: err.message });
-+    }
++  function handleReportSubmit(event) {
++    event.preventDefault();
++    loadReport(reportDate);
 +  }
 +
    function changeFilter(field, value) {
      const next = { ...filters, [field]: value };
      setFilters(next);
-@@ -103,6 +155,70 @@ export default function App() {
+@@ -155,6 +207,41 @@ export default function App() {
          </form>
        </div>
  
-+      {increaseTarget && (
-+        <div className="card panel-highlight">
-+          <h3>Tăng số suất – Đơn #{increaseTarget.id} ({increaseTarget.companyName})</h3>
-+          <div className="panel-meta">
-+            Món: <strong>{increaseTarget.menuItem?.name}</strong> · Ngày giao: <strong>{increaseTarget.deliveryDate}</strong> ·
-+            Hiện tại: <strong>{increaseTarget.quantity} suất</strong> · Số lần đã tăng: <strong>{increaseTarget.modifyCount}/2</strong>
++      <div className="card">
++        <h3>Báo cáo theo ngày giao</h3>
++        <form className="inline-form" onSubmit={handleReportSubmit}>
++          <label className="filter-label">
++            Ngày giao
++            <input
++              type="date"
++              value={reportDate}
++              onChange={(e) => setReportDate(e.target.value)}
++            />
++          </label>
++          <button type="submit">Xem báo cáo</button>
++        </form>
++        {report && (
++          <div className="report-grid">
++            <div className="stat-box">
++              <div className="stat-label">Số đơn đã giao ({report.date})</div>
++              <div className="stat-value">{report.deliveredOrders}</div>
++            </div>
++            <div className="stat-box">
++              <div className="stat-label">Tổng số suất đã giao</div>
++              <div className="stat-value">{report.deliveredQuantity} / {report.totalDailyLimit}</div>
++            </div>
++            <div className="stat-box">
++              <div className="stat-label">Tỷ lệ lấp đầy</div>
++              <div className="stat-value">{report.occupancyRate}%</div>
++            </div>
++            <div className="stat-box">
++              <div className="stat-label">Doanh thu</div>
++              <div className="stat-value">{money(report.revenue)}</div>
++            </div>
 +          </div>
-+          <form className="inline-form" onSubmit={handleIncreaseSubmit}>
++        )}
++      </div>
++
+       {increaseTarget && (
+         <div className="card panel-highlight">
+           <h3>Tăng số suất – Đơn #{increaseTarget.id} ({increaseTarget.companyName})</h3>
+@@ -180,6 +267,32 @@ export default function App() {
+         </div>
+       )}
+ 
++      {deliverTarget && (
++        <div className="card panel-highlight">
++          <h3>Giao đơn – Đơn #{deliverTarget.id} ({deliverTarget.companyName})</h3>
++          <div className="panel-meta">
++            Món: <strong>{deliverTarget.menuItem?.name}</strong> · Ngày giao: <strong>{deliverTarget.deliveryDate}</strong> ·
++            Tạm tính: <strong>{money(deliverTarget.baseAmount + deliverTarget.addedAmount)}</strong>
++          </div>
++          <form className="inline-form" onSubmit={handleDeliverSubmit}>
 +            <label className="filter-label">
-+              Số suất mới
++              Số phút giao trễ (không bắt buộc)
 +              <input
 +                type="number"
-+                value={newQuantityInput}
-+                onChange={(e) => setNewQuantityInput(e.target.value)}
-+                placeholder="Nhập số suất mới"
++                min="0"
++                value={lateMinutesInput}
++                onChange={(e) => setLateMinutesInput(e.target.value)}
++                placeholder="0"
 +              />
 +            </label>
-+            <button type="submit">Xác nhận tăng suất</button>
-+            <button type="button" className="secondary" onClick={() => setIncreaseTarget(null)}>
++            <button type="submit">Xác nhận giao đơn</button>
++            <button type="button" className="secondary" onClick={() => setDeliverTarget(null)}>
 +              Đóng
 +            </button>
 +          </form>
 +        </div>
 +      )}
 +
-+      {historyPanel && (
-+        <div className="card panel-highlight">
-+          <div className="panel-header">
-+            <h3>Lịch sử tăng suất – Đơn #{historyPanel.orderId} ({historyPanel.companyName})</h3>
-+            <button type="button" className="secondary" onClick={() => setHistoryPanel(null)}>
-+              Đóng
-+            </button>
-+          </div>
-+          {historyPanel.records.length === 0 ? (
-+            <div className="panel-meta">Đơn #{historyPanel.orderId} chưa có lịch sử tăng suất.</div>
-+          ) : (
-+            <table>
-+              <thead>
-+                <tr>
-+                  <th>Lần</th>
-+                  <th>Ngày thực hiện</th>
-+                  <th>Số suất cũ</th>
-+                  <th>Số suất mới</th>
-+                  <th>Số suất thêm</th>
-+                  <th>Phí tăng suất</th>
-+                </tr>
-+              </thead>
-+              <tbody>
-+                {historyPanel.records.map((item, idx) => (
-+                  <tr key={item.id}>
-+                    <td>{idx + 1}</td>
-+                    <td>{item.modifiedDate}</td>
-+                    <td>{item.oldQuantity}</td>
-+                    <td>{item.newQuantity}</td>
-+                    <td>+{item.addedQuantity}</td>
-+                    <td>{money(item.fee)}</td>
-+                  </tr>
-+                ))}
-+              </tbody>
-+            </table>
-+          )}
-+        </div>
-+      )}
-+
-       <div className="card">
-         <div className="filter-row">
-           <select value={filters.status} onChange={(e) => changeFilter("status", e.target.value)}>
-@@ -138,7 +254,10 @@ export default function App() {
-                 <td>{order.menuItem?.name}</td>
-                 <td>{order.companyName}</td>
-                 <td>{order.deliveryDate}</td>
--                <td>{order.quantity}</td>
+       {historyPanel && (
+         <div className="card panel-highlight">
+           <div className="panel-header">
+@@ -244,7 +357,7 @@ export default function App() {
+         <table>
+           <thead>
+             <tr>
+-              <th>ID</th><th>Món</th><th>Công ty</th><th>Ngày giao</th><th>Số suất</th><th>Tiền suất + tăng suất</th><th>Trạng thái</th><th>Thao tác</th>
++              <th>ID</th><th>Món</th><th>Công ty</th><th>Ngày giao</th><th>Số suất</th><th>Thanh toán</th><th>Trạng thái</th><th>Thao tác</th>
+             </tr>
+           </thead>
+           <tbody>
+@@ -258,7 +371,16 @@ export default function App() {
+                   {order.quantity}
+                   <div className="sub-meta">Đã tăng: {order.modifyCount}/2</div>
+                 </td>
+-                <td>{money(order.baseAmount + order.addedAmount)}</td>
 +                <td>
-+                  {order.quantity}
-+                  <div className="sub-meta">Đã tăng: {order.modifyCount}/2</div>
++                  <div>Tạm tính: {money(order.baseAmount + order.addedAmount)}</div>
++                  {order.status === "DELIVERED" && (
++                    <div className="sub-meta">
++                      Phí DV: {money(order.serviceFee)} · VAT: {money(order.vatAmount)}
++                      {order.lateMinutes > 0 ? ` · Trễ ${order.lateMinutes} phút` : ""}
++                      <div className="total-highlight">Tổng: {money(order.totalAmount)}</div>
++                    </div>
++                  )}
 +                </td>
-                 <td>{money(order.baseAmount + order.addedAmount)}</td>
                  <td>{STATUS_LABELS[order.status] || order.status}</td>
                  <td className="actions-cell">
-@@ -147,6 +266,14 @@ export default function App() {
+                   {order.status === "PENDING" && (
+@@ -266,6 +388,11 @@ export default function App() {
                        Xác nhận
                      </button>
                    )}
-+                  {(order.status === "PENDING" || order.status === "CONFIRMED") && (
-+                    <button type="button" className="secondary" onClick={() => openIncreaseForm(order)}>
-+                      Tăng suất
++                  {order.status === "CONFIRMED" && (
++                    <button type="button" onClick={() => openDeliverForm(order)}>
++                      Giao đơn
 +                    </button>
 +                  )}
-+                  <button type="button" className="secondary" onClick={() => handleViewHistory(order)}>
-+                    Lịch sử
-+                  </button>
-                 </td>
-               </tr>
-             ))}
+                   {(order.status === "PENDING" || order.status === "CONFIRMED") && (
+                     <button type="button" className="secondary" onClick={() => openIncreaseForm(order)}>
+                       Tăng suất
 diff --git a/starter-kit/cateringbox-order/frontend/src/api/ordersApi.js b/starter-kit/cateringbox-order/frontend/src/api/ordersApi.js
-index aa2e829..110e396 100644
+index 110e396..aeb20ed 100644
 --- a/starter-kit/cateringbox-order/frontend/src/api/ordersApi.js
 +++ b/starter-kit/cateringbox-order/frontend/src/api/ordersApi.js
-@@ -39,3 +39,17 @@ export async function confirmOrder(orderId) {
-     })
-   );
+@@ -53,3 +53,24 @@ export async function increaseOrderQuantity(orderId, newQuantity) {
+ export async function fetchOrderHistory(orderId) {
+   return parseResponse(await fetch(`/api/orders/${orderId}/history`));
  }
 +
-+export async function increaseOrderQuantity(orderId, newQuantity) {
++export async function deliverOrder(orderId, lateMinutes) {
++  const payload =
++    lateMinutes === "" || lateMinutes === null || lateMinutes === undefined
++      ? {}
++      : { lateMinutes };
 +  return parseResponse(
-+    await fetch(`/api/orders/${orderId}/increase-quantity`, {
++    await fetch(`/api/orders/${orderId}/deliver`, {
 +      method: "POST",
 +      headers: { "Content-Type": "application/json" },
-+      body: JSON.stringify({ newQuantity }),
++      body: JSON.stringify(payload),
 +    })
 +  );
 +}
 +
-+export async function fetchOrderHistory(orderId) {
-+  return parseResponse(await fetch(`/api/orders/${orderId}/history`));
++export async function fetchDailyReport(date) {
++  const params = new URLSearchParams();
++  if (date) params.set("date", date);
++  const query = params.toString();
++  return parseResponse(await fetch(`/api/reports/daily${query ? `?${query}` : ""}`));
 +}
 diff --git a/starter-kit/cateringbox-order/frontend/src/styles.css b/starter-kit/cateringbox-order/frontend/src/styles.css
-index 8c7168c..357a1f7 100644
+index 357a1f7..40c0085 100644
 --- a/starter-kit/cateringbox-order/frontend/src/styles.css
 +++ b/starter-kit/cateringbox-order/frontend/src/styles.css
-@@ -39,6 +39,35 @@ h1 { color: #0f766e; margin-bottom: 4px; }
- .actions-cell button {
-   padding: 6px 10px;
-   font-size: 13px;
-+  margin-right: 4px;
+@@ -69,6 +69,33 @@ h1 { color: #0f766e; margin-bottom: 4px; }
+   align-items: center;
+   gap: 10px;
+ }
++.report-grid {
++  display: grid;
++  grid-template-columns: repeat(4, 1fr);
++  gap: 10px;
++  margin-top: 12px;
 +}
-+.sub-meta {
++.stat-box {
++  background: #f8fafc;
++  border: 1px solid #e2e8f0;
++  border-radius: 6px;
++  padding: 10px 12px;
++}
++.stat-label {
 +  font-size: 12px;
 +  color: #64748b;
++  margin-bottom: 4px;
 +}
-+.panel-highlight {
-+  border-color: #0f766e;
-+  background: #f0fdfa;
++.stat-value {
++  font-size: 18px;
++  font-weight: 700;
++  color: #0f766e;
 +}
-+.panel-header {
-+  display: flex;
-+  justify-content: space-between;
-+  align-items: center;
-+  margin-bottom: 10px;
++.total-highlight {
++  font-weight: 700;
++  color: #0f766e;
++  margin-top: 2px;
 +}
-+.panel-header h3 {
-+  margin: 0;
-+}
-+.panel-meta {
-+  font-size: 14px;
-+  color: #334155;
-+  margin-bottom: 10px;
-+}
-+.inline-form {
-+  display: flex;
-+  flex-wrap: wrap;
-+  align-items: center;
-+  gap: 10px;
- }
  input, select, button {
    padding: 8px 10px;
+   border: 1px solid #cbd5e1;

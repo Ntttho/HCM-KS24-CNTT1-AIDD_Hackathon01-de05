@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import {
   confirmOrder,
   createOrder,
+  deliverOrder,
+  fetchDailyReport,
   fetchHealth,
   fetchMenuItems,
   fetchOrderHistory,
@@ -35,6 +37,10 @@ export default function App() {
   const [increaseTarget, setIncreaseTarget] = useState(null);
   const [newQuantityInput, setNewQuantityInput] = useState("");
   const [historyPanel, setHistoryPanel] = useState(null);
+  const [deliverTarget, setDeliverTarget] = useState(null);
+  const [lateMinutesInput, setLateMinutesInput] = useState("");
+  const [reportDate, setReportDate] = useState("2026-12-15");
+  const [report, setReport] = useState(null);
 
   async function refreshList(nextFilters = filters) {
     try {
@@ -46,11 +52,23 @@ export default function App() {
     }
   }
 
+  async function loadReport(targetDate = reportDate) {
+    try {
+      const data = await fetchDailyReport(targetDate);
+      setReport(data);
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
   useEffect(() => {
     refreshList();
     fetchMenuItems()
       .then((data) => setMenuItems(data.menuItems))
       .catch((err) => setBanner({ type: "err", text: err.message }));
+    fetchDailyReport("2026-12-15")
+      .then((data) => setReport(data))
+      .catch(() => {});
   }, []);
 
   async function handleCreate(event) {
@@ -76,6 +94,7 @@ export default function App() {
   }
 
   function openIncreaseForm(order) {
+    setDeliverTarget(null);
     setIncreaseTarget(order);
     setNewQuantityInput(String(order.quantity + 5));
   }
@@ -114,6 +133,39 @@ export default function App() {
     } catch (err) {
       setBanner({ type: "err", text: err.message });
     }
+  }
+
+  function openDeliverForm(order) {
+    setIncreaseTarget(null);
+    setDeliverTarget(order);
+    setLateMinutesInput("");
+  }
+
+  async function handleDeliverSubmit(event) {
+    event.preventDefault();
+    if (!deliverTarget) return;
+    try {
+      const lateMinutes = lateMinutesInput === "" ? null : Number(lateMinutesInput);
+      const data = await deliverOrder(deliverTarget.id, lateMinutes);
+      const o = data.order;
+      setBanner({
+        type: "ok",
+        text: `Đã giao đơn #${o.id} · Phí DV: ${money(o.serviceFee)} · VAT: ${money(o.vatAmount)} · Tổng: ${money(o.totalAmount)}`,
+      });
+      setDeliverTarget(null);
+      setLateMinutesInput("");
+      await refreshList();
+      if (report && report.date === o.deliveryDate) {
+        await loadReport(o.deliveryDate);
+      }
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  function handleReportSubmit(event) {
+    event.preventDefault();
+    loadReport(reportDate);
   }
 
   function changeFilter(field, value) {
@@ -155,6 +207,41 @@ export default function App() {
         </form>
       </div>
 
+      <div className="card">
+        <h3>Báo cáo theo ngày giao</h3>
+        <form className="inline-form" onSubmit={handleReportSubmit}>
+          <label className="filter-label">
+            Ngày giao
+            <input
+              type="date"
+              value={reportDate}
+              onChange={(e) => setReportDate(e.target.value)}
+            />
+          </label>
+          <button type="submit">Xem báo cáo</button>
+        </form>
+        {report && (
+          <div className="report-grid">
+            <div className="stat-box">
+              <div className="stat-label">Số đơn đã giao ({report.date})</div>
+              <div className="stat-value">{report.deliveredOrders}</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Tổng số suất đã giao</div>
+              <div className="stat-value">{report.deliveredQuantity} / {report.totalDailyLimit}</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Tỷ lệ lấp đầy</div>
+              <div className="stat-value">{report.occupancyRate}%</div>
+            </div>
+            <div className="stat-box">
+              <div className="stat-label">Doanh thu</div>
+              <div className="stat-value">{money(report.revenue)}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {increaseTarget && (
         <div className="card panel-highlight">
           <h3>Tăng số suất – Đơn #{increaseTarget.id} ({increaseTarget.companyName})</h3>
@@ -174,6 +261,32 @@ export default function App() {
             </label>
             <button type="submit">Xác nhận tăng suất</button>
             <button type="button" className="secondary" onClick={() => setIncreaseTarget(null)}>
+              Đóng
+            </button>
+          </form>
+        </div>
+      )}
+
+      {deliverTarget && (
+        <div className="card panel-highlight">
+          <h3>Giao đơn – Đơn #{deliverTarget.id} ({deliverTarget.companyName})</h3>
+          <div className="panel-meta">
+            Món: <strong>{deliverTarget.menuItem?.name}</strong> · Ngày giao: <strong>{deliverTarget.deliveryDate}</strong> ·
+            Tạm tính: <strong>{money(deliverTarget.baseAmount + deliverTarget.addedAmount)}</strong>
+          </div>
+          <form className="inline-form" onSubmit={handleDeliverSubmit}>
+            <label className="filter-label">
+              Số phút giao trễ (không bắt buộc)
+              <input
+                type="number"
+                min="0"
+                value={lateMinutesInput}
+                onChange={(e) => setLateMinutesInput(e.target.value)}
+                placeholder="0"
+              />
+            </label>
+            <button type="submit">Xác nhận giao đơn</button>
+            <button type="button" className="secondary" onClick={() => setDeliverTarget(null)}>
               Đóng
             </button>
           </form>
@@ -244,7 +357,7 @@ export default function App() {
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Món</th><th>Công ty</th><th>Ngày giao</th><th>Số suất</th><th>Tiền suất + tăng suất</th><th>Trạng thái</th><th>Thao tác</th>
+              <th>ID</th><th>Món</th><th>Công ty</th><th>Ngày giao</th><th>Số suất</th><th>Thanh toán</th><th>Trạng thái</th><th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -258,12 +371,26 @@ export default function App() {
                   {order.quantity}
                   <div className="sub-meta">Đã tăng: {order.modifyCount}/2</div>
                 </td>
-                <td>{money(order.baseAmount + order.addedAmount)}</td>
+                <td>
+                  <div>Tạm tính: {money(order.baseAmount + order.addedAmount)}</div>
+                  {order.status === "DELIVERED" && (
+                    <div className="sub-meta">
+                      Phí DV: {money(order.serviceFee)} · VAT: {money(order.vatAmount)}
+                      {order.lateMinutes > 0 ? ` · Trễ ${order.lateMinutes} phút` : ""}
+                      <div className="total-highlight">Tổng: {money(order.totalAmount)}</div>
+                    </div>
+                  )}
+                </td>
                 <td>{STATUS_LABELS[order.status] || order.status}</td>
                 <td className="actions-cell">
                   {order.status === "PENDING" && (
                     <button type="button" onClick={() => handleConfirm(order.id)}>
                       Xác nhận
+                    </button>
+                  )}
+                  {order.status === "CONFIRMED" && (
+                    <button type="button" onClick={() => openDeliverForm(order)}>
+                      Giao đơn
                     </button>
                   )}
                   {(order.status === "PENDING" || order.status === "CONFIRMED") && (
